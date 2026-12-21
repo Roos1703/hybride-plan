@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gewicht en halve marathon</title>
+<meta name="claude:search" content="Nederlandstalige gewichtstracker met weekgemiddelde, omtrekmaten, cyclus en runlog, plus een trainingsschema voor een halve marathon. Je vult dagelijks je gewicht in en krijgt een calorie-advies op basis van de trend.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#12302e;--mut:#5a706e;--line:#d5e0de;--acc:#0f766e;--on:#fff;--pink:#e8688a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1a19;--card:#172725;--ink:#e6f1ef;--mut:#9bb3b0;--line:#2b403d;--acc:#4fd1c0;--on:#06201d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1a19;--card:#172725;--ink:#e6f1ef;--mut:#9bb3b0;--line:#2b403d;--acc:#4fd1c0;--on:#06201d;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}
+nav{display:flex;gap:6px;margin-bottom:12px}nav button{flex:1;padding:9px 0}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px}
+button.on,.save{background:var(--acc);color:var(--on);border-color:var(--acc)}.save{width:100%;padding:12px}
+section{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}
+h2{font-size:18px;margin:0 0 8px}.big{font-size:44px;font-weight:800}
+label{display:block;color:var(--mut);font-size:14px;margin-bottom:10px}
+input:not([type=checkbox]){display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:8px}.row>label{flex:1;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.x{overflow-x:auto}svg{width:100%;display:block}small,.mut{color:var(--mut)}
+details summary{cursor:pointer;font-weight:600;margin-bottom:10px}
+</style></head><body><main>
+<nav id="nav"></nav>
+<div id="v0">
+<section><small id="count"></small><p id="today"></p><p id="goal"></p><p id="remind"></p></section>
+<section><h2>Deze week</h2><table id="wk"></table></section>
+<section><small>Gemiddelde van de laatste 7 dagen</small><div class="big" id="avg">–</div><div id="chg" class="mut"></div></section>
+<section><small>Richtgetal voor vandaag</small><div class="big" id="kcal">–</div><small>Eiwit 130–140 g</small></section>
+<section><h2>Calorie-advies</h2><div id="adv">Nog geen gegevens.</div></section>
+<section><h2>Invullen</h2>
+<label>Datum<input type="date" id="d"></label>
+<label>Gewicht (kg)<input type="number" step="0.1" inputmode="decimal" id="w"></label>
+<label><input type="checkbox" id="p"> Menstruatie vandaag</label>
+<details><summary>Omtrekmaten (elke 2 weken)</summary><div class="row"><label>Buik (cm)<input type="number" step="0.1" id="buik"></label><label>Bovenbeen<input type="number" step="0.1" id="been"></label><label>Borst<input type="number" step="0.1" id="borst"></label></div></details>
+<details><summary>Run</summary><div class="row"><label>km<input type="number" step="0.1" id="km"></label><label>Minuten<input type="number" step="0.1" id="min"></label><label>Zwaarte 1–10<input type="number" id="rpe"></label></div><div class="row"><label>Gem. hartslag<input type="number" inputmode="numeric" id="hr"></label><label>Max. hartslag<input type="number" inputmode="numeric" id="hrmax"></label></div></details>
+<button class="save" id="save" disabled>Opslaan</button><p id="msg" class="mut">Laden…</p></section>
+</div>
+<div id="v1" hidden><section><h2>Gewicht</h2><div id="graph"></div><small>Stippen: dagmeting. Lijn: 7-daags gemiddelde. Roze: menstruatie.</small></section>
+<section><h2>Per dag</h2><div class="x"><table id="days"></table></div></section>
+<section><h2>Runs in beeld</h2><div class="row" id="rg"></div></section>
+<section><h2>Omtrekmaten</h2><table id="meas"></table></section>
+<section><h2>Runs</h2><div class="x"><table id="runs"></table></div></section>
+<section><h2>Back-up</h2><button class="save" id="exp">Back-up downloaden</button><label>Back-up terugzetten<input type="file" id="imp" accept=".json"></label><p id="bmsg" class="mut"></p></section></div>
+<div id="v2" hidden><section><h2>Je week</h2><p id="week"></p><small>Rustig: 6:00–6:30/km. Racetempo: 5:40/km. Interval: 5:05–5:15/km. Elke run met kwaliteit begint en eindigt met 10 min rustig.</small></section>
+<section><b>Eerst je onderrug.</b> Start de runs en zware beentraining pas als een fysio of huisarts akkoord is. Bouw daarna rustig op; sla de snelle run over als het pijn doet.</section>
+<section><div class="x"><table id="plan"></table></div></section></div>
+<div id="v3" hidden><section><h2>Pacing voor 1:59</h2><table><tr><td>km 1–5</td><td>5:44/km</td></tr><tr><td>km 6–10</td><td>5:41/km</td></tr><tr><td>km 11–15</td><td>5:39/km</td></tr><tr><td>km 16–21,1</td><td>5:34/km</td></tr></table></section>
+<section><h2>Voeding</h2><p><b>Dag ervoor:</b> koolhydraatrijk (rijst, pasta, brood), weinig nieuws, goed drinken.</p><p><b>Ontbijt, 2–3 uur vooraf:</b> 70–130 g koolhydraten, weinig vet en vezels.</p><p><b>Onderweg:</b> een gel (±25 g) rond minuut 35 en 70, met water.</p><small>Oefen dit tijdens de lange runs.</small></section></div>
+</main><script>
+const $=i=>document.getElementById(i),F=['w','p','buik','been','borst','km','min','rpe','hr','hrmax'];
+let data={},col=null;
+const P=[['04-01','Rustig 6 km','9 km rustig'],['11-01','5×3 min interval','10 km rustig'],['18-01','6×3 min interval','Ski vanaf za 23'],['25-01','Ski','Ski t/m za 30'],['01-02','Rustig 6 km','9 km rustig'],['08-02','6×3 min interval','11 km rustig'],['15-02','3×8 min racetempo','12 km rustig'],['22-02','5×4 min interval','13 km rustig'],['01-03','4×1 km interval','14 km rustig'],['08-03','3×10 min racetempo','16 km, laatste 3 racetempo'],['15-03','5×3 min interval (rustweek)','13 km rustig'],['22-03','3×2 km racetempo','17 km rustig'],['29-03','5×1 km interval','19 km, laatste 4 racetempo'],['05-04','2×3 km racetempo','14 km rustig'],['12-04','4 km met 2 km racetempo','Zo 18: halve marathon']];
+const iso=t=>new Date(t-new Date(t).getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const add=(s,n)=>{const t=new Date(s+'T12:00');t.setDate(t.getDate()+n);return iso(t)};
+const nl=s=>new Date(s+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+const ski=s=>s>='2027-01-23'&&s<='2027-01-30';
+const num=x=>x.toFixed(1).replace('.',',');
+function mean(end){const a=[];for(let i=0;i<7;i++){const k=add(end,-i);if(data[k]?.w&&!ski(k))a.push(+data[k].w)}return{n:a.length,v:a.reduce((x,y)=>x+y,0)/a.length}}
+['Vandaag','Trend','Schema','Race'].forEach((t,i)=>{const b=document.createElement('button');b.textContent=t;b.className=i?'':'on';b.onclick=()=>{[...$('nav').children].forEach((c,j)=>{c.className=i==j?'on':'';$('v'+j).hidden=i!=j})};$('nav').append(b)});
+function advice(t){
+ const a=mean(t),b=mean(add(t,-7));
+ if(a.n<4||b.n<4)return'Weeg minstens 4 keer per week, 2 weken lang. Daarna verschijnt hier advies.';
+ const c=a.v-b.v;let base,lo,hi,fase;
+ if(t<'2027-03-01'){base=2100;lo=-.25;hi=.25;fase='onderhoud'}
+ else if(t>='2027-04-05'&&t<'2027-04-26'){return'Rond de race: eet op onderhoud (±2100 kcal) en stuur niet op je gewicht.'}
+ else{base=1900;lo=t<'2027-04-05'?-.4:-.5;hi=t<'2027-04-05'?-.15:-.2;fase='lichte cut'}
+ let s=`Fase: ${fase}, startpunt ${base} kcal. Verandering: ${c>0?'+':''}${num(c)} kg per week. `;
+ for(let i=0;i<14;i++)if(data[add(t,-i)]?.p)return s+'Er zit menstruatie in deze periode, dus mogelijk houd je vocht vast. Pas nu niets aan.';
+ if(c>hi)s+=fase=='onderhoud'?'Je komt aan: eet ongeveer 100–150 kcal per dag minder.':'Het gaat te langzaam: eet 100–150 kcal per dag minder, maar niet onder 1800.';
+ else if(c<lo)s+='Je valt sneller af dan de bedoeling is: eet 100–150 kcal per dag meer.';
+ else s+='Je zit goed, houd dit aan.';
+ return s+' Wijzig ten opzichte van wat je nu eet, hooguit eens per 2 weken.';
+}
+function extra(){
+ const t=iso(Date.now()),mon=add(t,-((new Date(t+'T12:00').getDay()+6)%7)),wk=[0,1,2,3,4,5,6].map(i=>add(mon,i));
+ const left=Math.round((Date.parse('2027-04-18')-Date.parse(t))/864e5),i=Math.round((Date.parse(mon)-Date.parse('2027-01-04'))/6048e5),row=P[i],day=new Date(t+'T12:00').getDay();
+ $('count').textContent=left>0?`Nog ${left} dagen tot de halve marathon`+(row?` (week ${i+1} van 15)`:''):left?'':'Vandaag is het racedag. Succes!';
+ let run=row&&(day==2?row[1]:day==6?row[2]:day==3&&i>=8?(i==14?'20 min rustig':'Rustig '+(i>11?7:6)+' km'):'');
+ $('today').textContent=ski(t)?'Skivakantie':run?'Run van vandaag: '+run+(data[t]?.km?' ✓':''):row?'Vandaag geen run gepland.':'Het schema start op 4 januari.';
+ const done=wk.filter(k=>data[k]?.km>0),goal=i==3?0:i==2?1:t>='2027-03-01'&&left>=0?3:2;
+ $('goal').textContent=`Runs deze week: ${done.length} van ${goal}`+(goal&&done.length>=goal?' ✓ weekdoel gehaald':'');
+ const m=Object.keys(data).sort().filter(k=>data[k].buik||data[k].been||data[k].borst),last=m.at(-1),prev=m.at(-2);
+ $('remind').textContent=!ski(t)&&(!last||add(last,14)<=t)?'Tijd om je omtrekmaten te meten.':'';
+ const a=mean(t),b=mean(add(t,-7)),d=f=>last&&prev&&data[last][f]&&data[prev][f]?num(data[last][f]-data[prev][f])+' cm':'–';
+ $('wk').innerHTML=[['Gelopen',num(done.reduce((x,k)=>x+data[k].km,0))+' km'],['Gemiddeld gewicht',a.n?num(a.v)+' kg':'–'],['Verschil met week ervoor',a.n&&b.n?num(a.v-b.v)+' kg':'–'],['Buik',d('buik')],['Bovenbeen',d('been')],['Borst',d('borst')]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ const runs=Object.keys(data).sort().filter(k=>data[k].km>0).slice(-20);
+ const line=(name,vals)=>{if(vals.length<2)return`<div style="flex:1"><small>${name}: na 2 runs</small></div>`;const lo=Math.min(...vals),h=Math.max(...vals)-lo||1;return`<div style="flex:1"><small>${name}</small><svg viewBox="0 0 150 80"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${vals.map((v,j)=>5+j/(vals.length-1)*140+','+(75-(v-lo)/h*70)).join(' ')}"/></svg></div>`};
+ $('rg').innerHTML=line('Snelheid (km/u)',runs.filter(k=>data[k].min>0).map(k=>data[k].km*60/data[k].min))+line('Gem. hartslag',runs.filter(k=>data[k].hr).map(k=>data[k].hr));
+}
+$('exp').onclick=async()=>{
+ const filename='tracker-backup-'+iso(Date.now())+'.json',body=JSON.stringify(data);
+ try{const dl=await window.claude?.use('downloads');
+  if(dl)await dl.save({filename,data:body});
+  else{const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([body],{type:'application/json'}));l.download=filename;l.click()}
+ }catch(e){$('bmsg').textContent='Downloaden is niet gelukt.'}
+};
+$('imp').onchange=async e=>{
+ if($('save').disabled)return;
+ try{const o=JSON.parse(await e.target.files[0].text());
+  for(const[k,r]of Object.entries(o)){if(!/^\d{4}-\d\d-\d\d$/.test(k))continue;const c={};F.forEach(f=>{if(r[f])c[f]=f=='p'?true:+r[f]||0});if(col)await col.doc(k).set(c);data[k]=c}
+  if(!col)localStorage.setItem('roos',JSON.stringify(data));render();fill();$('bmsg').textContent='Back-up teruggezet.'
+ }catch(x){$('bmsg').textContent='Dit bestand kon niet (helemaal) worden teruggezet.'}
+};
+function render(){
+ extra();
+ const t=iso(Date.now()),a=mean(t),b=mean(add(t,-7));
+ $('avg').textContent=a.n?num(a.v)+' kg':'–';
+ $('chg').textContent=a.n&&b.n?`${num(a.v-b.v)} kg t.o.v. de week ervoor`:'';
+ const cut=(t>='2027-03-01'&&t<'2027-04-05')||t>='2027-04-26',day=new Date(t+'T12:00').getDay();
+ $('kcal').textContent=ski(t)?'–':(cut?[1800,1900,1950,1850,2100,1900,2000]:[1800,2100,2150,2100,2300,2100,2200])[day]+' kcal';
+ $('adv').textContent=ski(t)?'Skivakantie. Geniet, niets bijhouden.':advice(t);
+ const ks=Object.keys(data).sort(),ws=ks.filter(k=>data[k].w);
+ const table=(id,head,rows)=>$(id).innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');
+ table('days',['Dag','Gewicht','Gemiddelde'],ws.slice(-30).reverse().map(k=>[nl(k),num(+data[k].w),ski(k)?'–':num(mean(k).v)]));
+ const v=k=>+data[k]||'';
+ table('meas',['Dag','Buik','Been','Borst'],ks.filter(k=>data[k].buik||data[k].been||data[k].borst).reverse().map(k=>[nl(k),...['buik','been','borst'].map(f=>+data[k][f]||'–')]));
+ table('runs',['Dag','km','Tempo','km/u','Hartslag gem./max.','Zwaarte'],ks.filter(k=>+data[k].km>0).reverse().map(k=>{const r=data[k],s=Math.round(r.min*60/r.km);return[nl(k),+r.km,s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'–',s?num(3600/s):'–',(+r.hr||'–')+' / '+(+r.hrmax||'–'),+r.rpe||'–']}));
+ const g=ws.filter(k=>!ski(k)).slice(-60);
+ if(g.length<2){$('graph').textContent='Na 2 metingen zie je hier je grafiek.';return}
+ const all=g.map(k=>+data[k].w),mn=Math.min(...all)-.5,mx=Math.max(...all)+.5,x0=Date.parse(g[0]),span=Date.parse(g.at(-1))-x0;
+ const x=k=>34+(Date.parse(k)-x0)/span*300,y=w=>10+(mx-w)/(mx-mn)*160;
+ $('graph').innerHTML='<svg viewBox="0 0 340 180">'+g.filter(k=>data[k].p).map(k=>`<rect x="${x(k)-3}" y="10" width="6" height="160" fill="var(--pink)" opacity=".25"/>`).join('')+[mn,mx].map(w=>`<text x="0" y="${y(w)+4}" font-size="10" fill="var(--mut)">${num(w)}</text>`).join('')+g.map(k=>`<circle cx="${x(k)}" cy="${y(+data[k].w)}" r="2.5" fill="var(--mut)"/>`).join('')+`<polyline fill="none" stroke="var(--acc)" stroke-width="2.5" points="${g.map(k=>x(k)+','+y(mean(k).v)).join(' ')}"/></svg>`;
+}
+function fill(){const r=data[$('d').value]||{};F.forEach(f=>f=='p'?$(f).checked=!!r.p:$(f).value=r[f]??'')}
+$('d').value=iso(Date.now());$('d').onchange=fill;
+$('save').onclick=async()=>{
+ const k=$('d').value,r={};F.forEach(f=>{const v=f=='p'?$(f).checked:$(f).value;if(v!==''&&v!==false)r[f]=f=='p'?true:+v});
+ if(!k)return;
+ try{if(col)await col.doc(k).set(r);else localStorage.setItem('roos',JSON.stringify({...data,[k]:r}));data[k]=r;render();$('msg').textContent='Opgeslagen voor '+nl(k)}
+ catch(e){$('msg').textContent='Opslaan lukte niet, probeer opnieuw.'}
+};
+$('plan').innerHTML='<tr><th>Week van</th><th>Dinsdag</th><th>Zaterdag</th><th>Woensdag</th></tr>'+P.map(([d,a,b],i)=>{const[dd,mm]=d.split('-');return`<tr><td>${nl('2027-'+mm+'-'+dd)}</td><td>${a}</td><td>${b}</td><td>${i<8?'Kracht':i==14?'20 min rustig':'Rustig '+(i>11?7:6)+' km'}</td></tr>`}).join('');
+$('week').innerHTML='Ma kracht · di run · wo kracht (vanaf maart: rustige run) · do HYROX · vr kracht · za lange run · zo rust';
+render();
+(async()=>{
+ try{
+  const db=await window.claude?.use('db'),user=await window.claude?.use('user'),id=await user?.id();
+  if(db&&id){col=db.collection('data/users/'+id);(await col.get()).docs.forEach(s=>data[s.id]=s.data())}
+  else data=JSON.parse(localStorage.getItem('roos'))||{};
+  $('save').disabled=false;$('msg').textContent=col?'':'Wordt alleen op dit apparaat bewaard.';fill();render();
+ }catch(e){$('msg').textContent='Je gegevens konden niet laden. Open de app opnieuw.'}
+})();
+</script></body></html>
